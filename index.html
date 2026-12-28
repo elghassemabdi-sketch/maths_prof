@@ -70,7 +70,7 @@ textarea{direction:rtl;min-height:150px;font-size:16px}
 <noscript>هذا التطبيق يحتاج إلى JavaScript.</noscript>
 <script>
 /*LOGIC*/
-const VERSION='6.6';
+const VERSION='6.7';
 // ---------------------------------------------------------------
 // ERREURS : code -> [competence a revoir, titre francais, explication en arabe]
 // Le professeur peut modifier les textes ici.
@@ -2726,11 +2726,11 @@ const day=()=>{if(!S.days.includes(today()))S.days.push(today())};
 
 // ---- deroulement ----
 const kids=new Set(Object.values(IMP).flat());
-function startDiag(){const n=LV(),el=LS(n).filter(s=>S.sk[s.id].st==='new'),has=new Set(el.map(s=>s.id)),q=el.filter(s=>!(kids.has(s.id)&&Object.keys(IMP).some(k=>IMP[k].includes(s.id)&&has.has(k)))).map(s=>s.id);
+function startDiag(ok){if(!ok){S.view='ses';S.ses={mode:'note',lv:LV()};return}const n=LV(),el=LS(n).filter(s=>S.sk[s.id].st==='new'),has=new Set(el.map(s=>s.id)),q=el.filter(s=>!(kids.has(s.id)&&Object.keys(IMP).some(k=>IMP[k].includes(s.id)&&has.has(k)))).map(s=>s.id);
  S.view='ses';
  // de 2AS a 7C, chaque diagnostic commence par les relatifs et les fractions relatives
  const cq=K()>1?['sum','par','mul','frac','fmul','lit'].filter(k=>!q.includes(CALC[k].sk)):[];if(!q.length&&!cq.length){endDiag(n);return}S.ses={mode:'diag',lv:n,i:0,fail:0,q0:q,cq,ck:null};diagQ()}
-function diagQ(){const s=S.ses;s.ck=s.cq&&s.cq.length?s.cq.shift():null;if(s.ck){s.id=CALC[s.ck].sk;Object.assign(s,{q:CALC[s.ck].gen(2),inp:'',ch:[],tries:0,fb:null});return}if(!s.q0.length)return endDiag(s.lv);s.id=s.q0[0];newQ(s.id,2)}
+function diagQ(){const s=S.ses;s.ck=s.cq&&s.cq.length?s.cq.shift():null;if(s.ck){s.id=CALC[s.ck].sk;Object.assign(s,{q:CALC[s.ck].gen(2),inp:'',ch:[],tries:0,fb:null});return}if(!s.q0.length){s.fin=1;return}s.id=s.q0[0];newQ(s.id,2)}
 function endDiag(n){S.diag=true;S.dl=Math.max(S.dl,n);const l=LS(n),ok=l.filter(s=>tier(s.id)>0).length;if(!S.bl[n]||!S.bl[n].n)S.bl[n]={n:l.length,ok};day();const all=ok===l.length&&S.ses&&S.ses.mode==='diag';if(all)S.passed=Math.max(S.passed,n);S.tab=0;if(S.ses&&S.ses.mode==='diag')S.cd=today();S.gl=[];const gl=EL().filter(s=>S.sk[s.id].st==='gap'&&(S.sk[s.id].re||s.niv===n)).sort((a,b)=>S.sk[b.id].re-S.sk[a.id].re||a.niv-b.niv||a.dom-b.dom).map(s=>s.id);S.gl=gl;S.ses={mode:'dres',lv:n,all,gl}}
 const setOk=(id,n)=>{const k=S.sk[id];if(k.st==='new')Object.assign(k,{st:'fix',stage:2,due:today()+2+n%10,lv:2,dg:1})};
 function diagNext(ok,why){const s=S.ses,id=s.id,L=s.q0,dom=BY[id].dom;s.i++;
@@ -2739,7 +2739,7 @@ function diagNext(ok,why){const s=S.ses,id=s.id,L=s.q0,dom=BY[id].dom;s.i++;
  if(ok){setOk(id,s.i);(IMP[id]||[]).filter(k=>BY[k].niv===s.lv).forEach((k,i)=>setOk(k,s.i+i+3));s.fail=0}
  else{Object.assign(S.sk[id],{st:'gap',lv:1,why});s.fail++;L.unshift(...(IMP[id]||[]).filter(k=>S.sk[k].st==='new'&&BY[k].niv===s.lv))}
  if(s.fail>=2)while(L.length&&BY[L[0]].dom===dom){const x=L.shift(),g=k=>Object.assign(S.sk[k],{st:'gap',why:'s'});g(x);(IMP[x]||[]).forEach(k=>{if(S.sk[k].st==='new')g(k)})}
- if(!L.length)return endDiag(s.lv);if(BY[L[0]].dom!==dom)s.fail=0;s.id=L[0];newQ(s.id,2)}
+ if(!L.length){s.fin=1;return}if(BY[L[0]].dom!==dom)s.fail=0;s.id=L[0];newQ(s.id,2)}
 const PEND=['diag','ex'];
 // calcul du jour
 const calDue=()=>K()>1&&S.cd!==today(),caS=k=>S.ca[k]||(S.ca[k]={c:K()>2?2:0,f:0,n:0,ok:0});
@@ -2757,22 +2757,30 @@ function startDay(){if(S.ses&&PEND.includes(S.ses.mode)){S.view='ses';return}if(
 const mix=l=>l.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 function startEx(){const n=LV(),ca=n>2?mix(['r5','r6','r2','r3']).slice(0,2):[],ids=mix([...mix(LS(n).map(s=>s.id)).slice(0,10-ca.length),...ca]);S.exn++;S.view='ses';S.ses={mode:'ex',lv:n,ids,i:0,good:0,bad:[],id:ids[0]};newQ(ids[0],3)}
 function exNext(ok){const s=S.ses;if(ok)s.good++;else s.bad.push(s.id);s.i++;if(s.i<s.ids.length){s.id=s.ids[s.i];return newQ(s.id,s.i%2?2:3)}
+ s.fin=1}
+function exEnd(){const s=S.ses;
  const need80=Math.ceil(s.ids.length*.8),win=s.good>=need80;s.bad.forEach(id=>Object.assign(S.sk[id],win?{st:'fix',stage:0,due:today()+1,dg:0}:{st:'gap',lv:2,stage:0,dg:0,why:'x'},BY[id].niv<s.lv?{re:1}:{}));if(win)S.passed=Math.max(S.passed,s.lv);S.tab=0;S.done=today();day();S.ses={mode:'exr',lv:s.lv,win,good:s.good,n:s.ids.length,bad:s.bad}}
 function step(){const x=S.plan.shift();if(!x){const p=S.ses;if(!S.free&&p&&p.mode==='tr'){const n=nextSk();S.done=today();day();if(n){S.ses={mode:'nxt',id:p.id,no:p.no,ok:!todo(BY[p.id]),nid:n.id,nno:num(n.id)};return}}if(!S.free)S.done=today();day();S.ses={mode:'end',log:S.log||[]};return}
  if(x.k==='cal')return startCal();if(x.k==='rev'){S.ses={mode:'rev',id:x.id,n:0,good:0};newQ(x.id,2)}else{S.xs=[];S.ses={mode:'les',id:x.id,no:num(x.id),ex:1}}}
 function startTr(){const id=S.ses.id;S.ses={mode:'tr',id,no:S.ses.no,lv:S.sk[id].lv,row:0,bad:0,n:0,back:{}};newQ(id,S.ses.lv)}
-function answer(){const s=S.ses;if(!s.inp||s.fb&&s.fb.end)return;const r=check(s.q,s.inp);
+// photo de l'etat avant chaque reponse : permet de revenir a la question precedente
+function snap(){const{prev,...o}=S.ses;S.ses.prev=JSON.stringify({ses:o,sk:S.sk,ca:S.ca,err:S.err})}
+function back(){const s=S.ses;if(!s)return;if(s.mode==='xm'){if(!s.pv)return;const[i,inp]=s.pv;delete s.ans[i];s.qu=[i,...s.qu.filter(x=>x!==i)];s.fin=0;s.pv=null;xLoad();if(s.q.f!==MCQ)s.inp=inp;return}
+ if(!s.prev)return;const o=JSON.parse(s.prev);S.sk=o.sk;S.ca=o.ca;S.err=o.err;S.ses=o.ses;S.ses.fb=null;if(S.ses.q.f===MCQ)S.ses.inp=''}
+function finir(){const s=S.ses;if(!s||!s.fin)return;if(s.mode==='diag')endDiag(s.lv);else if(s.mode==='ex')exEnd();else if(s.mode==='xm'){xEnd(0);syncS(1)}}
+function answer(){const s=S.ses;if(s.fin||!s.inp||s.fb&&s.fb.end)return;const r=check(s.q,s.inp);
  if(r.k==='soft'){if(!r.eq){s.fb={c:'s',h:'اقتربت',t:r.t};return}
   // valeur juste mais pas finie : l'application garde l'expression, ajoute = et l'eleve ecrit la suite
   const c=s.ch=s.ch||[],re=c.includes(s.inp)||plain(s.q.e)===plain(s.inp);if(!c.includes(s.inp))c.push(s.inp);
   s.fb=re?{c:'s',h:'أكمل',t:'هذه هي العبارة نفسها. اكتب الخطوة التالية فقط.'}:{c:'s',h:'جيد جدا، اقتربت',t:r.t};s.inp=s.q.f===INE?s.inp[0]:'';return}
+ if(PEND.includes(s.mode))snap();
  if(r.c&&(PEND.includes(s.mode)||!s.tries)){S.err[r.c]=(S.err[r.c]||0)+1}
  if(s.mode==='diag'){diagNext(r.k==='ok','x');return}if(s.mode==='ex'){exNext(r.k==='ok');return}if(s.mode==='xm'){xNext(r.k==='ok',s.inp);return}
  if(r.k==='ok'){s.fb={c:'g',h:s.tries?'صححت خطأك بنفسك':'صحيح',t:'',ch:(s.ch||[]).length?[...s.ch,s.inp]:0,end:1,win:!s.tries};return}
  s.tries++;const e=r.c&&ERR[r.c];
  if(e&&s.tries===1&&e[0]!==s.id&&s.back)s.back[e[0]]=(s.back[e[0]]||0)+1;
  s.fb={c:'b',h:e?'انتبه':'ليس بعد',w:s.inp,t:e?e[2]:(s.ch||[]).length?'ما كتبته من قبل صحيح. الخطأ في الحساب الأخير فقط، فأعده.':BY[s.id].idea,end:s.tries>1,win:false};s.inp=''}
-function giveUp(){const s=S.ses;if(s.mode==='xm')return xSkip();if(s.mode==='diag')return diagNext(false,'i');if(s.mode==='ex')return exNext(false);s.tries=2;s.fb={c:'b',h:'لا بأس، انظر إلى الحل خطوة خطوة',t:BY[s.id].idea,end:1,win:false}}
+function giveUp(){const s=S.ses;if(s.fin)return;if(s.mode==='xm')return xSkip();if(PEND.includes(s.mode))snap();if(s.mode==='diag')return diagNext(false,'i');if(s.mode==='ex')return exNext(false);s.tries=2;s.fb={c:'b',h:'لا بأس، انظر إلى الحل خطوة خطوة',t:BY[s.id].idea,end:1,win:false}}
 function after(){if(S.ses.mode==='cal')return calNext();const s=S.ses,k=S.sk[s.id];s.n++;S.log=S.log||[];
  if(s.mode==='rev'){if(s.fb.win)s.good++;if(s.n<3)return newQ(s.id,k.stage>1||s.n>1?3:2);
   S.lh.push([s.id,now(),1]);if(s.good>=2){k.stage++;if(k.stage>2){k.st='ok';k.dg=0;S.log.push([s.id,'لبنة ذهبية',3])}else{k.due=today()+[0,2,4][k.stage];S.log.push(k.stage===2?[s.id,'لبنة فضية',2]:[s.id,'مراجعة ناجحة',1])}}
@@ -2802,8 +2810,8 @@ function xBuild(t){const X=XT[t],sig=new Set,qs=[],add=(id,k,l)=>{let q,n=0,z;do
  const ids=mix(xSet(t)).slice(0,X.q),ord=SK.map(s=>s.id),n=Math.min(4,Math.max(1,Math.floor(X.q/ids.length))),lv=[[2],[2,3],[1,2,3],[1,2,3,3]][n-1];ids.sort((a,b)=>ord.indexOf(a)-ord.indexOf(b)).forEach(id=>lv.forEach(l=>add(id,'',l)));return qs}
 function xStart(){const t=xType(),qs=xBuild(t);S.hold={ses:S.ses,plan:S.plan,view:S.view,log:S.log||[],free:S.free||0};S.xd=today();S.fr=today();S.view='ses';S.ses={mode:'xm',t,start:now(),end:now()+XT[t].min*6e4,qs,qu:qs.map((_,i)=>i),ans:{}};xLoad()}
 function xLoad(){const s=S.ses,x=s.qs[s.qu[0]];Object.assign(s,{id:x.id,q:x.q,inp:'',ch:[],tries:0,fb:null,arm:0})}
-function xNext(ok,inp){const s=S.ses;s.ans[s.qu.shift()]=[ok?1:0,inp];if(!s.qu.length)return xEnd(0);xLoad()}
-function xSkip(){const s=S.ses;s.qu.push(s.qu.shift());xLoad()}
+function xNext(ok,inp){const s=S.ses;s.pv=[s.qu[0],inp];s.ans[s.qu.shift()]=[ok?1:0,inp];if(!s.qu.length){s.fin=1;return}xLoad()}
+function xSkip(){const s=S.ses;s.pv=[s.qu[0],s.inp];s.qu.push(s.qu.shift());xLoad()}
 function xEnd(to){const s=S.ses,per={},w=[];let good=0;s.qs.forEach((x,i)=>{const a=s.ans[i]||[0,''],k=x.k?'c':x.id,p=per[k]||(per[k]=[0,0]);p[1]++;if(a[0]){p[0]++;good++}else{const{q,e,e2,e3,s:so,fg,wd,nl,a:an,f}=x.q;w.push({q:{q,e,e2,e3,s:so,fg,wd,nl,a:an,f},i:a[1]})}
   if(x.k&&s.ans[i]){const c=caS(x.k);c.n++;if(a[0])c.ok++;else c.c=Math.max(0,c.c-2)}});
  const n=s.qs.length,D=S.fr,wk=Object.entries(TL.log).filter(([d])=>+d<=D&&+d>D-(s.t==='m'?31:5));
@@ -2833,7 +2841,7 @@ if(APP()&&navigator.storage&&navigator.storage.persist)navigator.storage.persist
 let hello=true,xi=0;
 function gate(){if(P.on&&S.view==='prof')return 'prof';if(S.view==='prof')return 'prof';if(S.ses&&S.ses.mode==='xm')return S.view='ses','';if(FREE())return '';if(HOSTED&&!APP()&&!WEBOK&&!P.on)return 'inst';{const g=rgate();if(g)return g}if(S.view==='data'||S.view==='about')return '';
  if(closed())return 'shut';if(TL.hw-now()>36e5&&TL.hw-now()<7*864e5)return 'clock';if(S.xend)return 'xend';if(S.last&&!S.last.seen||S.sres&&S.last)return 'res';if(xi&&xOk())return 'xinfo';if(left()<=0)return 'over';if(hello&&(S.diag||S.ses))return 'hi';return ''}
-const counting=()=>!FREE()&&!document.hidden&&!gate()&&S.view!=='data'&&S.view!=='about'&&!!(S.diag||S.view==='ses'&&S.ses)&&!(S.ses&&S.ses.mode==='xm');
+const counting=()=>!FREE()&&!document.hidden&&!gate()&&!(S.ses&&S.ses.mode==='note')&&S.view!=='data'&&S.view!=='about'&&!!(S.diag||S.view==='ses'&&S.ses)&&!(S.ses&&S.ses.mode==='xm');
 const tb=document.getElementById('tb');
 function bar(){const x=S.ses&&S.ses.mode==='xm'&&S.view==='ses',g=gate();let h='',lo=false;if(x){const t=(S.ses.end-now())/1e3;h=`<span>الوقت المتبقي للاختبار</span><b>${mm(t)}</b>`;lo=t<300}else if(!g&&!FREE()&&(S.diag||S.ses)&&S.view!=='data'&&S.view!=='about'){const t=left();h=`<span>${t<=300?'اقتربت نهاية حصة اليوم':'حصة اليوم، بقي'}</span><b>${mm(t)}</b>`;lo=t<=300}
  if(P.on)h=`<button data-p>وضع الأستاذ</button>`+(h||`<span>${P.free?'بلا قيود':'تجربة '+DT(today())}</span>`);tb.hidden=!h;tb.className=lo?'lo':'';if(tb.innerHTML!==h)tb.innerHTML=h}
@@ -2885,7 +2893,9 @@ const pad=q=>{const NM={'⌫':'مسح','+':'زائد','-':'ناقص','×':'ضر�
  return `${q.f===INE?`<div class="xp">${['<','>','≤','≥'].map(B).join('')}</div>`:''}<div class="pad">${keysOf(q).map(B).join('')}</div><button class="go" data-a="ok">تحقق</button>`};
 const ink=t=>esc(t).replace(/\^(\([^()]*\)?|-?\d*)/g,(m,e)=>`<sup>${e||'□'}</sup>`).replace(/-/g,'−').replace(/x/g,'<i>x</i>').replace(/¦/g,'|');
 const chn=(q,l)=>l.map(t=>`<span class="st1">${ink(t)} ${q.f===INE?'→ <i>x</i>':q.f===LST||q.f===PAIR||!q.f&&!eqv(q,plain(t),q.a)?'→':'='}</span> `).join('');
-const IDK=()=>S.ses.mode!=='xm'?'<button class="txt" data-a="idk">لا أعرف</button>':`${S.ses.qu.length>1?'<button class="txt" data-a="idk">أتركه الآن وأعود إليه لاحقا</button>':''}<button data-a="xfin">${S.ses.arm?'اضغط ثانية لتسليم الورقة نهائيا':'أسلم الورقة'}</button>`;
+const BK=()=>S.ses.prev&&PEND.includes(S.ses.mode)||S.ses.pv?'<button data-a="back">رجوع إلى السؤال السابق</button>':'';
+const FIN=()=>`<h2>أجبت عن كل الأسئلة</h2><p>إذا ضغطت خطأ في السؤال الأخير فارجع إليه الآن. بعد الإنهاء لا يمكنك الرجوع.</p><button class="go" data-a="finir">${{diag:'أنهي التشخيص',ex:'أنهي الامتحان',xm:'أسلم الورقة'}[S.ses.mode]}</button>${BK()}`;
+const IDK=()=>S.ses.mode!=='xm'?'<button class="txt" data-a="idk">لا أعرف</button>'+BK():`${S.ses.qu.length>1?'<button class="txt" data-a="idk">أتركه الآن وأعود إليه لاحقا</button>':''}<button data-a="xfin">${S.ses.arm?'اضغط ثانية لتسليم الورقة نهائيا':'أسلم الورقة'}</button>${BK()}`;
 const qView=()=>{const s=S.ses,q=s.q,f=s.fb,ch=s.ch||[],pre=q.x?'<i>x</i> = ':q.f===INE?'<i>x</i> ':'';return `<div><p class="fr ${q.e?'':'st'}" lang="fr" style="text-align:center">${T(q.q)}</p>${q.e?`${EQN(q)}`:''}${fig(q)}</div>
 ${f?`<div class="fb ${f.c}" role="status"><h3>${f.fr?`<bdi lang="fr">${esc(f.h)}</bdi>`:esc(f.h)}</h3>${f.w?`<p>${q.f===MCQ?`اخترت <bdi class="fr">${T(f.w)}</bdi>`:`كتبت <span class="m">${ink(f.w)}</span>`}</p>`:''}${f.t?`<p style="white-space:pre-line">${T(f.t)}</p>`:''}${f.ch?`<p class="rx">${pre}${chn(q,f.ch.slice(0,-1))}<b>${ink(f.ch[f.ch.length-1])}</b></p>`:''}${f.c==='b'&&!f.end?'<p><b>حاول مرة ثانية.</b></p>':''}</div>`:''}
 ${f&&f.end?(f.win?'':line(q)+sol(q.s))+`<button class="go" data-a="after">التالي</button>`:q.f===MCQ?`<div class="opts ${q.o.some(x=>x.length>17)?'one':''}" lang="fr">${q.o.map((x,i)=>`<button data-a="opt" data-v="${i}">${T(x)}</button>`).join('')}</div>${IDK()}`:`<div class="scr" aria-label="جوابك">${pre}${chn(q,ch)}<span class="now">${ink(s.inp)}</span></div>${pad(q)}${IDK()}`}`};
@@ -2897,6 +2907,7 @@ const exq=q=>`<div class="xq"><p class="fr" lang="fr">${T(q.q)}</p>${q.e?`${EQN(
 
 const lesson=(id)=>{const k=BY[id],g=[[]];k.ex.forEach(x=>x==='---'?g.push([]):g[g.length-1].push(x));return `<h2>${fr1(k.n)}</h2><div class="fb s"><h3>القاعدة</h3>${RU[id].map(([a,b])=>`<div class="ru"><p><b>${T(a)}</b></p><p class="rx">${T(b)}</p></div>`).join('')}</div><h3>${g.length>1?'أمثلة محلولة':'مثال محلول'}</h3>${(S.view==='ses'?g.slice(0,2):g).map(sol).join('')}${(S.xs||[]).map(exq).join('')}<button data-a="more" data-v="${id}">مثال محلول آخر</button>`};
 const easy=id=>{const q=S.xe&&S.xe.id===id?S.xe.q:(S.xe={id,q:BY[id].gen(1),n:0}).q,n=S.xe.n,L=SX[id];return `<h2>${fr1(BY[id].n)}</h2><div class="fb s"><h3>الفكرة ببساطة</h3><p>${LG(L[0])}</p></div><h3>خطوة خطوة</h3><ol class="stp">${L.slice(1).map(x=>`<li>${LG(x)}</li>`).join('')}</ol><h3>مثال سهل نحله معا</h3><div class="xq"><p class="fr" lang="fr">${T(q.q)}</p>${q.e?EQN(q):''}${fig(q)}${n?sol(q.s.slice(0,n)):''}${n>=q.s.length?`<p><b>الجواب:</b> <bdi class="fr">${q.f===MCQ?T(q.a):M(fm(q.a))}</bdi></p>${line(q)}<button data-a="xn" data-v="0">مثال آخر</button>`:`<button data-a="xn" data-v="1">${n?'الخطوة التالية':'أظهر الخطوة الأولى'}</button>`}</div>`};
+const NOTE=()=>`<div class="top"><div class="in"><h1>قبل أن تبدأ</h1><p>هذا التشخيص ليس امتحانا، ولا نقطة فيه. هدفه أن يعرف التطبيق ثغراتك في الرياضيات، ليساعدك على سدها والتغلب عليها.</p></div></div><main><h3>لذلك أجب عن الأسئلة بصدق وتركيز</h3><ol class="stp"><li>اعتمد على نفسك: بدون آلة حاسبة، وبدون أي وسيلة أخرى أو مساعدة من أحد. تكفيك ورقة وقلم.</li><li>إذا لم تعرف الجواب فاضغط «لا أعرف». الجواب المنقول يخفي ثغرتك، فلا يستطيع التطبيق أن يساعدك.</li><li>إذا ضغطت على زر بالخطأ فاضغط «رجوع إلى السؤال السابق».</li></ol><p class="nt"><b>إلى الوكيل</b><br>من الأفضل أن تبقى بجانب التلميذ حتى ينتهي، لتراقبه فقط دون أن تساعده في الجواب. وشكرا.</p><button class="go" data-a="noteok">قرأت الملاحظة، أبدأ التشخيص</button><button class="txt" data-a="home">لاحقا</button></main>`;
 const WHY={x:'جواب خاطئ',i:'لا أعرف',s:'لم تُختبر، مرتبطة بما قبلها'};
 const glist=(ids,cu)=>`<ol class="gl">${ids.map((id,i)=>`<li class="${todo(BY[id])?'':'dn'} ${cu===id?'cu':''}"><b>${i+1}</b><span>${fr1(BY[id].n)}<small>${todo(BY[id])?WHY[S.sk[id].why]||'':'✓ '+TN[tier(id)]}</small></span></li>`).join('')}</ol>`;
 const LK=()=>`${S.last?'<button data-a="sres">نتيجة آخر اختبار</button>':''}${S.diag?'<button data-a="data">تقرير للأستاذ</button>':''}<button class="txt" data-a="prof">دخول الأستاذ</button>`;
@@ -2918,7 +2929,7 @@ over:()=>{const n=nextSk(),x=xOk();return `<div class="top"><div class="in"><h1>
 shut:()=>`<div class="top"><div class="in"><h1>التطبيق مغلق الآن</h1><p>يفتح من الاثنين الساعة 8 صباحا إلى الجمعة الساعة 20.</p></div></div><main>${S.pend?'<p><b>نتيجة اختبارك تنتظرك يوم الاثنين عند أول دخول.</b></p>':''}<p>استرح، وعد يوم الاثنين. عملك محفوظ.</p>${LK()}</main>`,
 clock:()=>`<main><h2>تاريخ هاتفك غير صحيح</h2><p>آخر استعمال للتطبيق كان بعد التاريخ الذي يظهر الآن في هاتفك. صحح التاريخ والوقت في إعدادات الهاتف، ثم افتح التطبيق من جديد.</p>${LK()}</main>`,
 xend:()=>`<div class="top"><div class="in"><h1>${S.xend.to?'الوقت انتهى':'سلمت ورقتك'}</h1><p>انتظر نتيجة الاختبار يوم الاثنين عند أول دخول.</p></div></div><main><button class="go" data-a="xok">حسنا</button></main>`,
-xinfo:()=>{const t=xType(),X=XT[t],l=xSet(t);return `<main>${head(X.n)}<ul class="stp"><li>المدة: ${X.min===60?'ساعة واحدة':'ساعتان'}. يبدأ العد مع أول سؤال، ولا يتوقف حتى لو أغلقت التطبيق.</li><li>يمكنك ترك سؤال والعودة إليه. بعد الضغط على «تحقق» لا يتغير الجواب.</li><li>لا يظهر الصحيح والخطأ. النتيجة على 20 يوم الاثنين.</li><li>الاختبار مرة واحدة فقط.</li></ul><h3>المهارات (${l.length})</h3><ul class="todo">${K()>1?`<li>${fr1('Calcul (relatifs et fractions)')}</li>`:''}${l.map(id=>`<li>${fr1(BY[id].n)}</li>`).join('')}</ul><button class="go" data-a="xgo">أنا جاهز، ابدأ أول سؤال</button></main>`},
+xinfo:()=>{const t=xType(),X=XT[t],l=xSet(t);return `<main>${head(X.n)}<ul class="stp"><li>المدة: ${X.min===60?'ساعة واحدة':'ساعتان'}. يبدأ العد مع أول سؤال، ولا يتوقف حتى لو أغلقت التطبيق.</li><li>يمكنك ترك سؤال والعودة إليه. وإذا ضغطت خطأ فيمكنك الرجوع إلى السؤال السابق.</li><li>لا يظهر الصحيح والخطأ. النتيجة على 20 يوم الاثنين.</li><li>الاختبار مرة واحدة فقط.</li></ul><h3>المهارات (${l.length})</h3><ul class="todo">${K()>1?`<li>${fr1('Calcul (relatifs et fractions)')}</li>`:''}${l.map(id=>`<li>${fr1(BY[id].n)}</li>`).join('')}</ul><button class="go" data-a="xgo">أنا جاهز، ابدأ أول سؤال</button></main>`},
 res:()=>{const x=S.last;return `<div class="top"><div class="in"><p>${S.name?esc(S.name)+' ':''}<bdi>(${S.cls})</bdi></p><h1>نتيجة ${XT[x.t].n}</h1><div class="big"><bdi>${FN(x.note)} / 20</bdi></div><p>${MEN(x.note)}. ${x.good} من ${x.n}، يوم ${DT(x.d)}</p></div></div><main><button class="go" data-a="pdf">حمّل النتيجة PDF</button>${navigator.canShare?'<button data-a="pshare">أرسلها إلى وكيلي</button>':''}${msg?`<p class="fb s" role="status">${esc(msg)}</p>`:''}<ul class="sc">${Object.entries(x.per).map(([id,[a,b]])=>`<li>${fr1(nmS(id))}<b><bdi>${a}/${b}</bdi></b><i><u style="width:${a/b*100}%"></u></i></li>`).join('')}</ul>${Object.entries(x.per).some(([id,[a,b]])=>id!=='c'&&a/b<.5)?'<p>المهارات التي أخذت فيها أقل من النصف عادت إلى قائمتك.</p>':''}${x.w&&x.w.length?(S.sw?`<h3>تصحيح الأخطاء</h3>${x.w.map(({q,i})=>`<div class="xq"><p class="fr" lang="fr">${T(q.q)}</p>${q.e?EQN(q):''}${fig(q)}<p>جوابك: ${i?(q.f===MCQ?`<bdi class="fr">${T(i)}</bdi>`:`<span class="m">${ink(i)}</span>`):'بلا جواب'}</p>${sol(q.s)}</div>`).join('')}`:`<button data-a="sw">أرى تصحيح أخطائي (${x.w.length})</button>`):''}<button class="${S.sw?'go':''}" data-a="rok">إلى حصة اليوم</button></main>`},
 prof:()=>P.on?`<main><h2>وضع الأستاذ</h2><p class="dim">تعمل هنا على نسخة منفصلة. عمل التلميذ على هذا الهاتف لا يتغير.</p><p>الوقت في التجربة: <bdi>${DT(today())} ${String(HR()).padStart(2,'0')}:${String(new Date(now()).getMinutes()).padStart(2,'0')}</bdi>، ${['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][WD()]}</p><button class="go" data-a="pfree">${P.free?'أنت الآن بلا قيود. رجوع إلى التطبيق':'افتح كل شيء بلا قيود'}</button><h3>جرّب ما يراه التلميذ</h3><button data-a="pdemo">1. تلميذ تعلم 5 مهارات هذا الأسبوع</button><button data-a="pgo" data-v="w">2. اذهب إلى يوم الجمعة: اختبار الأسبوع</button><button data-a="pgo" data-v="m">اذهب إلى آخر جمعة في الشهر: اختبار الشهر</button><button data-a="pmin">3. اجعل الوقت المتبقي 20 ثانية</button><button data-a="pgo" data-v="s">اذهب إلى يوم السبت: مغلق</button><button data-a="pgo" data-v="l">4. اذهب إلى يوم الاثنين: النتيجة و PDF</button><button data-a="pgo" data-v="d">اذهب إلى يوم العمل التالي</button><button data-a="pback">رجوع</button>${HOSTED&&!APP()?`<button data-a="webok">${WEBOK?'أوقف العمل من المتصفح على هذا الهاتف':'هذا الهاتف لا يقبل التثبيت: اسمح بالعمل من المتصفح'}</button>`:''}<button class="txt" data-a="pout">خروج من وضع الأستاذ</button></main>`:`<main>${head('دخول الأستاذ')}<label for="pc"><b>رمز الأستاذ</b></label><input id="pc" type="password" inputmode="numeric" autocomplete="off">${msg?`<p class="fb" role="status">${esc(msg)}</p>`:''}<button class="go" data-a="pin">دخول</button></main>`,
 list:()=>{const g=GL(),n=nextSk(),k=g.filter(id=>!todo(BY[id])).length;return `<main>${head('مهاراتي الناقصة',g.length?k/g.length*100:100,`أتقنت ${k} من ${g.length}`)}${glist(g,n&&n.id)}<button class="go" data-a="home">رجوع</button></main>`},
@@ -2945,7 +2956,7 @@ data:()=>{const g=GL().map(id=>BY[id]).filter(s=>S.sk[s.id].st==='gap'),e=Object
  return `<main>${head('التقرير والحفظ')}${S.diag?`<label for="rp"><b>تقرير للأستاذ</b></label><textarea id="rp" readonly dir="auto">${esc(r)}</textarea><button class="go" data-a="cprep">انسخ التقرير</button><p class="dim">ألصقه في رسالة إلى أستاذك.</p><button data-a="cpcode">انسخ رمز التقدم</button><p class="dim">يحفظ عملك إذا غيرت الهاتف أو مسحت المتصفح.</p>`:''}
 <label for="im"><b>استرجاع التقدم</b></label><input id="im" dir="ltr" placeholder="PM1..."><button data-a="imp">استرجع</button>${msg?`<p class="fb s" role="status">${esc(msg)}</p>`:''}
 ${S.diag?`<button data-a="chg">تغيير القسم <bdi>(${S.cls})</bdi></button><button class="txt" data-a="reset">${arm?'اضغط ثانية لمسح كل شيء نهائيا':'ابدأ من جديد'}</button>`:''}<button data-a="about">حول التطبيق</button><button class="txt" data-a="prof">دخول الأستاذ</button><p class="dim"><bdi>maths_prof ${VERSION}</bdi>${API&&R.id?` · رقمك: <bdi>${esc(R.id)}</bdi>`:''}</p></main>`},
-ses:()=>{const s=S.ses;if(s.mode==='diag')return `<main>${head('التشخيص',s.i/(s.i+s.q0.length+(s.cq||[]).length+(s.ck?1:0))*100,s.ck?fr1('Calcul : relatifs et fractions'):fr1(DOM[BY[s.id].dom]))}${qView()}</main>`;
+ses:()=>{const s=S.ses;if(s.fin)return `<main>${head({diag:'التشخيص',ex:'امتحان الانتقال',xm:s.t?XT[s.t].n:''}[s.mode]).replace(s.mode==='xm'?/<button data-a="home">.*?<\/button>/:'\u0000','')}${FIN()}</main>`;if(s.mode==='note')return NOTE();if(s.mode==='diag')return `<main>${head('التشخيص',s.i/(s.i+s.q0.length+(s.cq||[]).length+(s.ck?1:0))*100,s.ck?fr1('Calcul : relatifs et fractions'):fr1(DOM[BY[s.id].dom]))}${qView()}</main>`;
  if(s.mode==='xm'){const n=s.qs.length,k=n-s.qu.length;return `<main><div><h3>${XT[s.t].n}</h3><p class="dim">أجبت عن ${k} من ${n}. السؤال رقم ${s.qu[0]+1}</p></div><div class="bar"><i style="width:${k/n*100}%"></i></div>${qView()}</main>`}
  if(s.mode==='dres'){const g=s.gl||[],b=`<button class="go" data-a="${s.all&&!g.length?'home':'day'}">${s.all&&!g.length?'أكمل':s.all?'أكمل':`ابدأ ${NB([1,g.length])}`}</button>`,l=LS(s.lv),ok=l.filter(x=>tier(x.id)>0).length;return `<div class="top"><div class="in"><h1>${s.all?`اجتزت مستوى <bdi>${LN(s.lv)}</bdi>`:'انتهى التشخيص'}</h1><p>${ok} من ${l.length} مهارة في مستوى <bdi>${LN(s.lv)}</bdi> تبدو جيدة.</p>${g.length?`<div class="cnt"><b>${g.length}</b><span>${g.length>10?'مهارة':g.length>2?'مهارات':g.length===2?'مهارتان':'مهارة'} تحتاج إلى عمل</span></div>`:''}</div></div><main>${g.length?`<h3>هذه هي مهاراتك الناقصة</h3>${b}${glist(g)}`:''}${b}<button class="txt" data-a="home">لاحقا</button></main>`}
  if(s.mode==='ex')return `<main>${head(`امتحان الانتقال <bdi>${LN(s.lv)}</bdi>`,s.i/s.ids.length*100,`السؤال ${s.i+1} من ${s.ids.length}، بلا مساعدة`)}${qView()}</main>`;
@@ -2967,7 +2978,7 @@ const kok=(q,c)=>q.f!==MCQ&&(keysOf(q).includes(c)||q.f===INE&&/^[<>≤≥]$/.te
 const pdfDo=async sh=>{const x=S.last,b=await bulletin(x),F=new File([b],pdfN(x),{type:'application/pdf'});msg='';if(sh){if(navigator.canShare&&navigator.canShare({files:[F]})){try{await navigator.share({files:[F],title:'maths_prof'})}catch{}return}msg='هذا المتصفح لا يرسل الملفات مباشرة. حمّل الملف ثم أرسله من واتساب.'}
  const u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=F.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);if(!sh)msg='تم إنشاء الملف. ابحث عنه في مجلد التنزيلات. إذا لم تجده فافتح الرابط في متصفح Chrome.'};
 const net='لا يوجد اتصال بالإنترنت، أو الشبكة ضعيفة. حاول من جديد.';
-const A={plang(){PL=PL==='ar'?'fr':'ar'},about(){S.view='about'},rfix(){R.id0=R.id;R.id='';msg=''},async rsync(){msg='';ls=0;await syncS(1);if(rgate()==='link')msg=net},
+const A={back,finir,noteok(){startDiag(1)},plang(){PL=PL==='ar'?'fr':'ar'},about(){S.view='about'},rfix(){R.id0=R.id;R.id='';msg=''},async rsync(){msg='';ls=0;await syncS(1);if(rgate()==='link')msg=net},
  async rgo(){if(wait)return;const g=i=>document.getElementById(i).value,nom=g('rn').trim().replace(/\s+/g,' '),cls=g('rc'),tel=g('rt').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'').replace(/^(00)?222(?=\d{8}$)/,'');Object.assign(R,{nom,cls,tel});if(nom.length<3){msg='اكتب اسمك الكامل.';return}if(!cls){msg='اختر قسمك.';return}if(!/^[234]\d{7}$/.test(tel)){msg='رقم واتساب يتكون من 8 أرقام، ويبدأ بـ 2 أو 3 أو 4.';return}
   wait=true;msg='';draw(1);try{const x=await post({a:'inscrire',nom,cls,tel});if(x.ok){R.id=x.id;delete R.id0;saveR()}else msg=x.err==='non'?'هذا الهاتف موقوف. اتصل بالأستاذ.':'لم يتم التسجيل. تأكد من المعلومات وحاول من جديد.'}catch{msg=net}wait=false},
  async cgo(){if(wait)return;const code=document.getElementById('cd').value;if(!code.trim()){msg='اكتب الرمز.';return}wait=true;msg='';draw(1);try{const x=await post({a:'activer',code});if(x.ok){R.tok=x.tok;etat(x);if(x.d&&!S.diag){try{restaure(x.d)}catch{}}S.name=R.nom;if(!S.diag||!S.cls)S.cls=R.cls;hello=true;S.view='home';ls=0;setTimeout(()=>syncS(1),500)}else msg={code:'الرمز غير صحيح. انسخه كما وصلك من الأستاذ.',trop:'محاولات كثيرة. انتظر ربع ساعة ثم حاول من جديد.',non:'هذا الحساب موقوف. اتصل بالأستاذ.',telephone:'هذا الرمز لهاتف آخر. سجل من هذا الهاتف لتحصل على رمزه.',id:'لم نجد طلبك. سجل من جديد.'}[x.err]||net;if(x.err==='id'){R.id='';saveR()}}catch{msg=net}wait=false},
@@ -2985,7 +2996,7 @@ const A={plang(){PL=PL==='ar'?'fr':'ar'},about(){S.view='about'},rfix(){R.id0=R.
 app.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(S.ses&&S.ses.mode==='xm'&&now()>=S.ses.end){tick();return}await A[a](b.dataset.v);draw(a==='k'||a==='tab'||a==='more'||a==='xn'||(a==='ok'||a==='opt')&&S.ses&&S.ses.fb||a==='cls'||a==='reset'||a==='cprep'||a==='cpcode'||a==='sw'||a==='pdf'||a==='pshare'||a==='pdemo'||a==='xfin'&&S.ses&&S.ses.mode==='xm');
  if(a==='more'){const l=app.querySelectorAll('.xq');l[l.length-1].scrollIntoView({block:'start'})}
  if(a==='ok'||a==='opt'||a==='idk'){const f=app.querySelector('.fb');if(f)f.scrollIntoView({block:'nearest'})}});
-addEventListener('keydown',e=>{if(gate()||S.view!=='ses'||!S.ses||!S.ses.q||e.ctrlKey||e.metaKey)return;const c={Backspace:'⌫','*':'×','.':',','|':'¦'}[e.key]||e.key;
+addEventListener('keydown',e=>{if(gate()||S.ses&&S.ses.fin||S.view!=='ses'||!S.ses||!S.ses.q||e.ctrlKey||e.metaKey)return;const c={Backspace:'⌫','*':'×','.':',','|':'¦'}[e.key]||e.key;
  if(e.key==='Enter'){if(e.target.closest('button'))return;S.ses.fb&&S.ses.fb.end?after():answer();draw(1)}else if(kok(S.ses.q,c)){e.preventDefault();key1(c);draw(1)}});
 draw();setInterval(tick,1000);syncS(1);
 }
