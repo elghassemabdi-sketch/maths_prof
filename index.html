@@ -75,7 +75,7 @@ textarea{direction:rtl;min-height:150px;font-size:16px}
 <noscript>هذا التطبيق يحتاج إلى JavaScript.</noscript>
 <script>
 /*LOGIC*/
-const VERSION='8.7';
+const VERSION='8.8';
 // ---------------------------------------------------------------
 // ERREURS : code -> [competence a revoir, titre francais, explication en arabe]
 // Le professeur peut modifier les textes ici.
@@ -4111,7 +4111,7 @@ const pres=b=>{const t=PT[PL],d=PL==='fr'?'ltr':'rtl';return `<div class="top pr
 const LG9=()=>`<div class="cls">${Object.keys(CLS).map(c=>c===S.cls&&(S.open||FREE())?`<button data-a="chs" aria-pressed="true">${c}</button>`:`<div class="lk9 ${c===S.cls?'me':''}">${c} ${LOCK}</div>`).join('')}</div>`;
 const box=()=>{if(!HC())return '';const o=OG(),op=S.open||FREE(),k=HC().filter((_,i)=>CP(i)).length;return `<main>${op?`${S.nw?`<div class="fb g"><h3>مبارك! فُتح لك قسمك <bdi>${S.cls}</bdi></h3><p>سددت نصف ثغراتك أو أكثر. اختر الآن الفصل الذي تريد مراجعته.</p></div>`:`<h3>قسمك <bdi>${S.cls}</bdi> مفتوح</h3>`}<button class="go" data-a="chs">فصول قسمي (نجحت في ${k} من ${HC().length})</button>`:`<h3>قسمك <bdi>${S.cls}</bdi> مغلق الآن</h3><p>يُفتح عندما تسد نصف ثغراتك${o.e?'، ومنها كل ثغرات الحساب الأساسية':''}.</p>${pg(o)}`}${LG9()}</main>`};
 const pg=o=>`<div class="pg"><p>الثغرات التي سددتها: <b><bdi>${Math.min(o.d,o.h)}/${o.h}</bdi></b></p><div class="bar"><i style="width:${o.h?Math.min(1,o.d/o.h)*100:100}%"></i></div>${o.e?`<p>الحساب الأساسي: <b><bdi>${o.ed}/${o.e}</bdi></b></p><div class="bar"><i style="width:${o.ed/o.e*100}%"></i></div>`:''}</div>`;
-const SER={'2AS':[1,2,3,4,5,6,7,8,9,10,11,12],'5D':[1,2,3,4,5,6,7,8,9,10,11,12],'6D':[1,2,3,4,5,6,7,8,9,10],'5C':[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],'7D':[1,2,3,4,5,6,7,8]},SRok=i=>(SER[S.cls]||[]).includes(i+1);let SRm='';
+const SER={'2AS':[1,2,3,4,5,6,7,8,9,10,11,12],'5D':[1,2,3,4,5,6,7,8,9,10,11,12],'6D':[1,2,3,4,5,6,7,8,9,10],'5C':[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],'7D':[1,2,3,4,5,6,7,8],'6C':[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]},SRok=i=>(SER[S.cls]||[]).includes(i+1);let SRm='';
 // correction des photos : l'etat vient du serveur, garde aussi sur le telephone
 let SE={},PH={k:'',f:[]},PCD='',sw_=0;try{SE=JSON.parse(localStorage.getItem('maths_prof_ser')||'{}')||{}}catch{}
 const skey=i=>`${S.cls}-${i+1}`,SEon=()=>!!API&&(P.on||!!R.ser),SEk=k=>(P.on?'p_':'')+k,serAuth=()=>P.on?{code:PCD}:{tok:R.tok};
