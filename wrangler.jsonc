@@ -1,0 +1,10 @@
+{
+  // maths_prof : publication sur Cloudflare Workers (fichiers statiques seulement)
+  "name": "maths-prof",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // seuls les fichiers de l'application sont publies
+  "build": { "command": "rm -rf _site && mkdir _site && cp *.html sw.js *.webmanifest *.woff2 *.png *.mp4 *.pdf c-*.json _site/" },
+  "assets": { "directory": "./_site", "not_found_handling": "404-page" }
+}

@@ -75,7 +75,7 @@ textarea{direction:rtl;min-height:150px;font-size:16px}
 <noscript>هذا التطبيق يحتاج إلى JavaScript.</noscript>
 <script>
 /*LOGIC*/
-const VERSION='11.2';
+const VERSION='11.3';
 // ---------------------------------------------------------------
 // ERREURS : code -> [competence a revoir, titre francais, explication en arabe]
 // Le professeur peut modifier les textes ici.
@@ -4880,7 +4880,7 @@ const EQN=q=>{const n=q.e.replace(/[{}^~]/g,'').length,i=q.e.lastIndexOf(' = '),
 let P={on:0,free:1,off:0};try{P=Object.assign(P,JSON.parse(localStorage.getItem('maths_prof_prof')||'{}'))}catch{}
 if(P.on)KEY='prof_maths_v1_prof';
 // ---- inscription : le telephone (dev) est lie a un code envoye par le professeur ----
-const API_URL='https://script.google.com/macros/s/AKfycbxCXp9kNU7YR_1BzcBzaW38oIYuK-eFX6XnEf3rnpmc1DxQut_CV2hA0-SVjk5XBQNR0g/exec',HOSTED=/(^|\.)(github\.io|pages\.dev)$/.test(location.hostname),API=HOSTED?API_URL:'';
+const API_URL='https://script.google.com/macros/s/AKfycbxCXp9kNU7YR_1BzcBzaW38oIYuK-eFX6XnEf3rnpmc1DxQut_CV2hA0-SVjk5XBQNR0g/exec',HOSTED=/(^|\.)(github\.io|pages\.dev|workers\.dev)$/.test(location.hostname),API=HOSTED?API_URL:'';
 let R={dev:'',id:'',tok:'',nom:'',cls:'',tel:'',st:'',mode:'n',msg:'',seen:0,off:0};try{R=Object.assign(R,JSON.parse(localStorage.getItem('maths_prof_reg')||'{}'))}catch{}
 const saveR=()=>{try{localStorage.setItem('maths_prof_reg',JSON.stringify(R))}catch{}};if(!R.dev){R.dev=crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');saveR()}
 const now=()=>Date.now()+(P.on?P.off:API?R.off:0);
