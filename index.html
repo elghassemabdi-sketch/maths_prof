@@ -79,7 +79,7 @@ textarea{direction:rtl;min-height:150px;font-size:16px}
 <noscript>هذا التطبيق يحتاج إلى JavaScript.</noscript>
 <script>
 /*LOGIC*/
-const VERSION='14.2';
+const VERSION='14.3';
 // ---------------------------------------------------------------
 // ERREURS : code -> [competence a revoir, titre francais, explication en arabe]
 // Le professeur peut modifier les textes ici.
@@ -5735,7 +5735,7 @@ const clean=o=>{const f=fresh();if(!o||!o.sk)throw 0;f.name=String(o.name||'').s
  if(!(o.v>=5))for(let n=1;n<=f.dl;n++)if(!f.bl[n])f.bl[n]={ok:0,n:0};
  for(const c in o.err||{})if(ERR[c])f.err[c]=+o.err[c]||0;return f};
 const LDO=o=>Object.assign(clean(o),o.v===5?{plan:o.plan||[],ses:o.ses||null,view:o.view||'home',cx:o.cx??null,nw:o.nw||0,pn:o.pn||null,log:o.log||[],free:o.free||0,hold:o.hold||null,xend:o.xend||null,pend:o.pend||null,last:o.last||null,sel:BY[o.sel]?o.sel:null,xs:Array.isArray(o.xs)?o.xs:[],ez:o.ez||false,sy:+o.sy||0,hs:+o.hs||0,lo:o.lo||{}}:{}),load=()=>{S=fresh();try{const r=localStorage.getItem(KEY);if(r)S=LDO(JSON.parse(r))}catch{}};load();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{store=false}};
+let SW_='',VX=0;const save=()=>{if(VX)return;try{const j=JSON.stringify(S);if(document.hidden&&SW_&&autre())return;localStorage.setItem(KEY,j);SW_=j}catch{store=false}},autre=()=>{try{const x=localStorage.getItem(KEY);return !!(x&&SW_&&x!==SW_)}catch{return false}};
 const K=()=>CLS[S.cls]||5,FL=()=>S.cls[1]==='C'?'C':'D',TOP=()=>K()<4?K():Math.min(6,K()-1),LN=n=>n<4?n+'AS':(n+1)+FL(),OKF=s=>!s.cf||s.cf===FL()||(CH[S.cls]||[]).some(c=>c.k.includes(s.id));for(const k of['y04','y05','y35','w21','x23','x24','x25'])BY[k].cf='C';BY.y34.cf='-';
 // niveau ouvert : tout le niveau precedent doit etre acquis (examen reussi)
 // on commence a la classe qui precede celle de l'eleve ; plus bas : libre, ou rouvert par ses erreurs (re)
@@ -5952,7 +5952,7 @@ function reopen(s){for(const id in s.back)if(s.back[id]>=2&&(!todo(BY[id])||!ACT
 // ---- duree et ouverture : 30 min par jour, du lundi 8 h au vendredi 20 h ----
 const DUR=1800,XT={w:{n:'اختبار الأسبوع',min:60,q:16,c:4},m:{n:'اختبار الشهر',min:90,q:30,c:0}};
 const TK=()=>KEY+'_t';let TL={log:{},hw:0};const loadT=()=>{TL={log:{},hw:0};try{TL=Object.assign(TL,JSON.parse(localStorage.getItem(TK())||'{}'))}catch{}};loadT();
-const saveT=()=>{const k=Object.keys(TL.log);if(k.length>60)k.map(Number).sort((a,b)=>a-b).slice(0,-50).forEach(d=>delete TL.log[d]);try{localStorage.setItem(TK(),JSON.stringify(TL))}catch{}};
+const WID=Math.random().toString(36).slice(2);const saveT=()=>{if(VX)return;const k=Object.keys(TL.log);if(k.length>60)k.map(Number).sort((a,b)=>a-b).slice(0,-50).forEach(d=>delete TL.log[d]);try{localStorage.setItem(TK(),JSON.stringify(TL))}catch{}};
 const left=()=>Math.max(0,DUR-(TL.log[today()]||0)),mm=t=>{t=Math.max(0,Math.ceil(t));const h=Math.floor(t/3600),m=Math.floor(t/60)%60,z=x=>String(x).padStart(2,'0');return (h?h+':'+z(m):m)+':'+z(t%60)};
 const FREE=()=>P.on&&P.free,WD=()=>new Date(now()).getDay(),HR=()=>new Date(now()).getHours();
 const closed=()=>{if(API&&!P.on&&R.mode==='t')return false;const w=WD(),h=HR();return w===0||w===6||w===1&&h<8||w===5&&h>=20};
@@ -6610,9 +6610,9 @@ dr.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)retur
 tb.addEventListener('click',e=>{if(e.target.closest('[data-b]')){DRo(dr.hidden);return}if(e.target.closest('[data-p]')){S.view='prof';draw()}});
 let tl=performance.now(),lg='',ld=0;
 function tick(){const t=performance.now(),dt=Math.min(2,(t-tl)/1e3);tl=t;if(S.ses&&S.ses.mode==='xm'){if(now()>=S.ses.end){const f=S.ses.st;xEnd(1,f);draw();syncS(1);return}bar();return}{const z=xOk();if(z&&!xw&&!enQ()&&!['res','xend'].includes(lg)){xw=true;hello=true;draw();return}if(!z)xw=false}
- if(counting()){const d=today();TL.log[d]=(TL.log[d]||0)+dt;TL.hw=Math.max(TL.hw,now());saveT()}
+ if(counting()){const d=today();let w=null;try{const o=JSON.parse(localStorage.getItem(TK())||'{}');w=o.w;if(w&&w[0]!==WID){TL.log[d]=Math.max(TL.log[d]||0,+(o.log||{})[d]||0);TL.hw=Math.max(TL.hw,+o.hw||0)}}catch{}if(!(w&&w[0]!==WID&&Math.abs(Date.now()-w[1])<2500)){TL.log[d]=(TL.log[d]||0)+dt;TL.hw=Math.max(TL.hw,now());TL.w=[WID,Date.now()];saveT()}}
  if(lg==='sr')srT();if(ld&&ld!==today()){hello=true;ld=today();draw();return}ld=today();const g=gate();if(g!==lg){draw();if(g==='over'||g==='xend')syncS(1);return}if(['off','susp','link'].includes(g)){if(!document.hidden&&Date.now()-ls>6e4)syncS(1)}else if(!document.hidden)syncS();bar()}
-let hid=0,xw=false;document.addEventListener('visibilitychange',()=>{tl=performance.now();if(document.hidden){S.sy=scrollY;S.hs=Date.now();S.lo={...LO};leave();save();if(Date.now()-ls>6e4)syncS(1,1)}else{if(Date.now()-ls>6e4)syncS(1);xBack();tick();draw(1);repaint();majs()}wake()});
+let hid=0,xw=false;document.addEventListener('visibilitychange',()=>{tl=performance.now();if(VX)return;if(!document.hidden&&autre()){VX=1;location.reload();return}if(document.hidden){S.sy=scrollY;S.hs=Date.now();S.lo={...LO};leave();save();if(Date.now()-ls>6e4)syncS(1,1)}else{if(Date.now()-ls>6e4)syncS(1);xBack();tick();draw(1);repaint();majs()}wake()});
 // l'ecran reste allume pendant une question (15 min au plus sans toucher l'ecran)
 let wlk=false,WL=null,wt=Date.now(),wb=0;for(const e of['pointerdown','keydown'])addEventListener(e,()=>{wt=Date.now()},{passive:true});
 const enQ=()=>S.view==='ses'&&!!S.ses&&!!S.ses.q&&!S.ses.fin,wake=async()=>{if(wb||!navigator.wakeLock)return;const on=!document.hidden&&enQ()&&(Date.now()-wt<9e5||S.ses.mode==='xm');if(on===!!WL)return;wb=1;try{if(on){const w=WL=await navigator.wakeLock.request('screen');wlk=true;w.addEventListener('release',()=>{if(WL===w)WL=null;if(!document.hidden)wlk=false})}else{const w=WL;WL=null;await w.release()}}catch{WL=null;wlk=false}wb=0},
